@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Q-sort Admin Builder</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-2: #f9fbfd;
+      --line: #d8dee8;
+      --text: #243244;
+      --muted: #64748b;
+      --accent: #2d6cdf;
+      --accent-soft: #eaf1ff;
+      --success: #2f855a;
+      --danger: #b00020;
+      --shadow: 0 10px 28px rgba(29, 42, 62, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #eef5ff 0, transparent 28%),
+        radial-gradient(circle at top right, #f8f5ff 0, transparent 24%),
+        var(--bg);
+    }
+
+    .shell {
+      width: min(96%, 1700px);
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+
+    .header {
+      background: linear-gradient(180deg, #ffffff, #f9fbff);
+      border: 1px solid #e7edf4;
+      border-radius: 18px;
+      box-shadow: 0 4px 20px rgba(31, 42, 68, 0.04);
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+
+    .header small {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 40px);
+      line-height: 1.05;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+
+    .tab-btn, button, .button-like {
+      padding: 11px 16px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 8px 18px rgba(45,108,223,0.18);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab-btn.secondary, button.secondary {
+      background: #8a94a6;
+      box-shadow: none;
+    }
+    .tab-btn.ghost, button.ghost {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .tab-btn.active {
+      background: #173b78;
+    }
+    button:disabled { opacity: .6; cursor: default; box-shadow: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(380px, 520px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid #e6ebf2;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .panel h2, .panel h3 {
+      margin: 0 0 12px 0;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    textarea { min-height: 120px; resize: vertical; }
+    textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 220px; }
+
+    .help {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .status.ok { color: var(--success); }
+    .status.err { color: var(--danger); }
+
+    .hidden { display: none !important; }
+
+    /* preview app */
+    .preview-app {
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e6ebf2;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 760px;
+    }
+
+    .preview-header {
+      background: linear-gradient(180deg, #ffffff, #f9fbff);
+      border-bottom: 1px solid #e7edf4;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+
+    .preview-header small {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .preview-header h1 {
+      margin: 0;
+      font-size: clamp(26px, 3vw, 38px);
+      line-height: 1.06;
+    }
+
+    .preview-main {
+      width: min(96%, 1680px);
+      margin: 0 auto;
+      padding: 22px 0 24px;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta-card {
+      background: var(--panel-2);
+      border: 1px solid #e7edf5;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .meta-card label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid #e6ebf2;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .section h2 { margin: 0 0 10px 0; font-size: 22px; }
+    .section-intro {
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+      margin-bottom: 10px;
+      white-space: pre-line;
+    }
+
+    .focus-prompt {
+      margin: 16px 0 14px;
+      padding: 16px 18px;
+      background: linear-gradient(180deg, #f7fbff, #eef5ff);
+      border: 1px solid #d8e5ff;
+      border-radius: 14px;
+      color: #1d4f91;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .workspace-label {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--muted);
+      margin: 10px 0 8px;
+    }
+
+    .pool,
+    .buckets {
+      display: grid;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .pool {
+      grid-template-columns: 1fr;
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+    }
+
+    .buckets {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+      margin-bottom: 18px;
+    }
+
+    .bucket {
+      min-height: 120px;
+      border-radius: 12px;
+      border: 1px dashed #c6d1df;
+      padding: 10px;
+      background: #fafcff;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .bucket-title {
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 8px;
+      text-align: left;
+      color: var(--muted);
+    }
+
+    .qcard {
+      background: #fff;
+      border: 1px solid #ced8e5;
+      padding: 8px;
+      margin: 4px 0;
+      border-radius: 10px;
+      cursor: grab;
+      font-size: 12px;
+      text-align: left;
+      width: 100%;
+      line-height: 1.32;
+      user-select: none;
+      box-shadow: 0 3px 10px rgba(20, 40, 70, 0.04);
+    }
+
+    .qcard:active { cursor: grabbing; }
+
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 6px;
+      padding-bottom: 10px;
+      width: 100%;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+      padding: 14px;
+    }
+
+    .qgrid {
+      display: flex;
+      width: 100%;
+      min-width: 1200px;
+    }
+
+    .qcolumn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .col-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 72px;
+      padding: 0 4px 8px;
+    }
+
+    .col-label {
+      font-weight: bold;
+      margin-top: 2px;
+      font-size: 16px;
+    }
+
+    .col-desc {
+      font-size: 11px;
+      text-align: center;
+      max-width: 150px;
+      line-height: 1.2;
+      min-height: 28px;
+      color: var(--muted);
+    }
+
+    .qslot {
+      width: 100%;
+      min-height: 106px;
+      border: 1px solid #a8b5c7;
+      margin: 0;
+      font-size: 11px;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      text-align: left;
+      padding: 5px;
+      overflow: hidden;
+    }
+
+    .qslot .qcard {
+      margin: 0;
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    .preview-footer {
+      border-top: 1px solid #e4eaf2;
+      background: linear-gradient(180deg, #fbfcfe, #f2f5f9);
+      padding: 16px 20px 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .config-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 1200px) {
+      .layout { grid-template-columns: 1fr; }
+      .buckets { grid-template-columns: 1fr; }
+      .qgrid { min-width: 980px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <div>
+        <small>Admin Builder pro konfigurovatelný Q-sort</small>
+        <h1>Q-sort Admin</h1>
+      </div>
+      <div class="muted">Vytvoř konfiguraci, zkontroluj ji v náhledu a stáhni JSON pro vlastní výzkum.</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="builder">Admin / Builder</button>
+      <button class="tab-btn ghost" data-tab="preview">Náhled aplikace</button>
+    </div>
+
+    <div id="builderTab" class="layout">
+      <div class="panel">
+        <h2>Nastavení výzkumu</h2>
+        <div class="muted">Vyplň základní texty, mřížku, výroky a URL pro Google Sheets. Potom si konfiguraci stáhni jako JSON nebo ji otevři v náhledu.</div>
+
+        <div class="field">
+          <label for="pageTitleInput">Hlavní název stránky</label>
+          <input id="pageTitleInput" type="text" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="passwordInputAdmin">Heslo</label>
+            <input id="passwordInputAdmin" type="text" />
+          </div>
+          <div class="field">
+            <label for="scriptUrlInput">URL Google Apps Scriptu</label>
+            <input id="scriptUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="instructionInput">Instrukce</label>
+          <textarea id="instructionInput"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="promptInput">Výzkumná / fokusující věta</label>
+          <textarea id="promptInput"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="bucket1Input">Název boxu 1</label>
+            <input id="bucket1Input" type="text" />
+          </div>
+          <div class="field">
+            <label for="bucket2Input">Název boxu 2</label>
+            <input id="bucket2Input" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="bucket3Input">Název boxu 3</label>
+          <input id="bucket3Input" type="text" />
+        </div>
+
+        <h3>Mřížka</h3>
+        <div class="help">Zadej škálu jako seznam čísel oddělených čárkami. Počty slotů zadej ve stejném pořadí. Součet slotů se musí rovnat počtu výroků.</div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="labelsInput">Hodnoty škály</label>
+            <input id="labelsInput" type="text" placeholder="-3,-2,-1,0,1,2,3" />
+          </div>
+          <div class="field">
+            <label for="slotsInput">Počty slotů</label>
+            <input id="slotsInput" type="text" placeholder="2,4,6,7,6,4,2" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="leftDescInput">Popisek levého krajního sloupce</label>
+            <input id="leftDescInput" type="text" />
+          </div>
+          <div class="field">
+            <label for="centerDescInput">Popisek středového sloupce</label>
+            <input id="centerDescInput" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="rightDescInput">Popisek pravého krajního sloupce</label>
+          <input id="rightDescInput" type="text" />
+        </div>
+
+        <div class="field">
+          <label for="statementsInput">Výroky (jeden na řádek)</label>
+          <textarea id="statementsInput" class="code"></textarea>
+        </div>
+
+        <div class="config-actions">
+          <button id="buildPreviewBtn" type="button">Obnovit náhled</button>
+          <button id="downloadConfigBtn" type="button">Stáhnout config.json</button>
+          <label class="button-like ghost" for="uploadConfigFile">Načíst JSON ze souboru</label>
+          <input id="uploadConfigFile" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+
+        <div id="builderStatus" class="status ok"></div>
+        <div id="builderError" class="status err"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Rychlý JSON náhled</h2>
+        <div class="muted">Tady vidíš konfiguraci, která se zrovna vygeneruje z formuláře. Můžeš ji zkopírovat nebo stáhnout jako soubor.</div>
+        <div class="field" style="margin-top:12px;">
+          <label for="jsonPreview">config.json</label>
+          <textarea id="jsonPreview" class="code"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="previewTab" class="hidden">
+      <div class="preview-app">
+        <div id="previewPasswordOverlay" class="hidden"></div>
+        <div class="preview-header">
+          <div>
+            <small>Konfigurovatelný nástroj pro Q-sort</small>
+            <h1 id="previewPageTitle">Q-sort</h1>
+          </div>
+          <div class="muted">Náhled výsledného rozhraní pro respondenty</div>
+        </div>
+
+        <div class="preview-main">
+          <div class="meta-row">
+            <div class="meta-card">
+              <label>ID účastníka (ukázka)</label>
+              <input type="text" value="P01" readonly />
+            </div>
+            <div class="meta-card">
+              <label>Režim ukládání</label>
+              <div style="margin-top:8px;font-size:14px;">Google Sheets</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <h2>1) Q-třídění</h2>
+            <div class="section-intro" id="previewInstruction"></div>
+            <div class="focus-prompt" id="previewPrompt"></div>
+
+            <div class="workspace-label">Výroky k zařazení</div>
+            <div class="pool" id="previewPool"></div>
+
+            <div class="workspace-label">Předběžné třídění výroků</div>
+            <div class="buckets">
+              <div class="bucket"><div class="bucket-title" id="previewBucket1"></div></div>
+              <div class="bucket"><div class="bucket-title" id="previewBucket2"></div></div>
+              <div class="bucket"><div class="bucket-title" id="previewBucket3"></div></div>
+            </div>
+
+            <div class="workspace-label">Finální Q-třídění</div>
+            <div class="grid-wrap">
+              <div class="qgrid" id="previewGrid"></div>
+            </div>
+          </div>
+
+          <div style="text-align:center; margin-bottom: 12px;">
+            <button disabled>Odeslat můj Q-sort</button>
+          </div>
+        </div>
+
+        <div class="preview-footer">
+          <strong>Copyright / placeholder text</strong><br />
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Tento text můžete nahradit vlastními copyright informacemi, kontaktem nebo odkazem na výzkumný projekt.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      pageTitle: "Q-sort – Bariéry práce se scénáři",
+      password: "chko",
+      instructionText: "V horním bloku jsou na začátku zobrazeny všechny výroky. Můžete je nejprve přibližně roztřídit do tří skupin (spíše nesouhlasím, spíše neutrální, spíše souhlasím). Poté prosím přetáhněte všechny výroky do finální mřížky níže a rozmístěte je podle míry souhlasu od nejméně po nejvíce souhlasné.",
+      promptText: "Za klíčové bariéry pro využití scénářů pro rozhodování na našem pracovišti považuji zejména...",
+      bucketTitles: ["Spíše nesouhlasím", "Spíše neutrální", "Spíše souhlasím"],
+      distribution: {
+        labels: [-3, -2, -1, 0, 1, 2, 3],
+        slotsPerColumn: { "-3": 2, "-2": 4, "-1": 6, "0": 7, "1": 6, "2": 4, "3": 2 },
+        descriptions: {
+          "-3": "Nejméně odpovídá tomu, co si myslím",
+          "0": "Neutrální",
+          "3": "Nejvíce odpovídá tomu, co si myslím"
+        }
+      },
+      save: {
+        mode: "google_sheets",
+        scriptUrl: "https://script.google.com/macros/s/AKfycbxQ4UMNSMGjfUM8EJBA1SGlvakxk_RKEzxEopXB2BJ6a_KLUQ1g4Se7jd5VB0_nyyMW/exec"
+      },
+      statements: [
+        "K efektivní práci se scénáři by byla potřeba meziresortní spolupráce, která mi ale v praxi přijde složitá.",
+        "K využití scénářů bychom potřebovali kompenzovat nedostatečné interní kapacity spoluprací s externími odborníky.",
+        "K využívání scénářů by byla vhodná externí podpora širší (i neformální) sítě scénářových specialistů spolupracujících napříč různými institucemi i resorty.",
+        "Komunikace kolem scénářů bývá matoucí (buď příliš povrchní nebo naopak technická) a to snižuje mou důvěru vůči tomuto nástroji.",
+        "Kvalitativní scénáře bez \"čísel\" (tj. bez kvantifikace údajů) jsou pro naši praxi být málo přesvědčivé.",
+        "Mou důvěru a motivaci k využití scénářů by snížilo, kdybych nebyl/a jakožto uživatel/ka zapojen/a už do procesu tvorby scénářů.",
+        "Na našem pracovišti potřebujeme trochu jiný typ informací a výstupů, než které nabízí využití scénářů.",
+        "Naše práce musí reflektovat různorodé cíle, potřeby a zájmy, proto by bylo těžké shodnout se např. na zadání nebo účelu scénářů.",
+        "Nemáme dostatek podrobných informací o tom, jak přesně scénáře fungují nebo v čem by mohly být konkrétně nám užitečné.",
+        "Nemáme kapacitu (zejména časovou a organizační), kterou bychom mohli pro práci se scénáři využít.",
+        "Netradiční metody a nástroje nebo i příliš transformativní cíle některých scénářů mohou být v naší praxi těžko uplatnitelné.",
+        "Plánování a rozhodování v naší praxi má svá procesní specifika, kvůli kterým mi přijde zapojení scénářů do naší praxe těžko představitelné.",
+        "Pro efektivní využití scénářů (např. jejich tvorbu nebo simulační modelování) nemáme dostatek finančních zdrojů.",
+        "Pro podobné plánovací přístupy chybí politická podpora. Scénáře mohou generovat návrhy na opatření, jejichž implementace bude politicky neprosaditelná.",
+        "Pro rozhodování bychom potřebovali znát u scénářů i pravděpodobnosti různých variant vývoje, bez kterých je pro nás tento nástroj špatně použitelný.",
+        "Problém vidím v nedostatku osobní motivace, která by byla k zapojení scénářů do naší praxe třeba.",
+        "Scénáře mohou zviditelnit případné konflikty, které tato instituce nemusí být připravena řešit.",
+        "Scénáře nebo jejich modelování nedokáží uchopit některé faktory klíčové pro uplatnění plánů a strategií (například hodnoty, chování, lidský faktor).",
+        "Scénáře nebo jejich modelování nejsou dostatečně flexibilní a přizpůsobivé, aby reagovaly na změny priorit, problémů, otázek nebo i dat v naší práci.",
+        "Scénáře někdy evokují (a zdá se, že i prosazují) některé politické postoje nebo hodnoty, se kterými ne vždy souzním. Snižuje to mou důvěru.",
+        "Scénáře nevnímám jako dostatečně objektivní, transparentní a kredibilní nástroj.",
+        "Scénáře pracují spíše s delšími časovými horizonty, my ale potřebujeme dělat spíše krátkodobější rozhodnutí.",
+        "Scénáře vnímám spíš jako jednorázový produkt neuplatnitelný pro dlouhodobé využití.",
+        "Tvorba scénářů a jejich modelování by měly probíhat uvnitř instituce, jinak nebudou výstupy dostatečně důvěryhodné.",
+        "V naší praxi není dostatečný prostor pro experimenty s formáty, které by vyžadovaly dlouhodobý proces zavádění a (postupného) přizpůsobení našim potřebám a cílům.",
+        "V rámci instituce nám chybí dostatečné kompetence pro práci se scénáři.",
+        "Vnímám práci se scénáři jako spíše akademickou a nedostatečně transparentní. I modelování scénářů může být trochu „černá skříňka“ bez transparence potřebné ve veřejné správě.",
+        "Využití scénářů je těžko slučitelné s reálnými plánovacími a politickými cykly, ve kterých fungujeme.",
+        "Využití scénářů v naší praxi by pomohlo, kdyby bylo přímo ukotvené v konkrétních plánovacích a rozhodovacích procesech.",
+        "Využití více scénářů různých budoucností je pro naši praxi spíše matoucí, potřebujeme pracovat s jednou vizí cílového stavu.",
+        "Za překážku využití scénářů v naší praxi považuji nedostatek vhodných dat."
+      ]
+    };
+
+    const els = {
+      pageTitleInput: document.getElementById('pageTitleInput'),
+      passwordInputAdmin: document.getElementById('passwordInputAdmin'),
+      scriptUrlInput: document.getElementById('scriptUrlInput'),
+      instructionInput: document.getElementById('instructionInput'),
+      promptInput: document.getElementById('promptInput'),
+      bucket1Input: document.getElementById('bucket1Input'),
+      bucket2Input: document.getElementById('bucket2Input'),
+      bucket3Input: document.getElementById('bucket3Input'),
+      labelsInput: document.getElementById('labelsInput'),
+      slotsInput: document.getElementById('slotsInput'),
+      leftDescInput: document.getElementById('leftDescInput'),
+      centerDescInput: document.getElementById('centerDescInput'),
+      rightDescInput: document.getElementById('rightDescInput'),
+      statementsInput: document.getElementById('statementsInput'),
+      jsonPreview: document.getElementById('jsonPreview'),
+      builderStatus: document.getElementById('builderStatus'),
+      builderError: document.getElementById('builderError'),
+      previewPageTitle: document.getElementById('previewPageTitle'),
+      previewInstruction: document.getElementById('previewInstruction'),
+      previewPrompt: document.getElementById('previewPrompt'),
+      previewBucket1: document.getElementById('previewBucket1'),
+      previewBucket2: document.getElementById('previewBucket2'),
+      previewBucket3: document.getElementById('previewBucket3'),
+      previewPool: document.getElementById('previewPool'),
+      previewGrid: document.getElementById('previewGrid')
+    };
+
+    let currentConfig = structuredClone(DEFAULT_CONFIG);
+
+    init();
+
+    function init() {
+      populateBuilder(currentConfig);
+      renderConfigPreview();
+      renderPreview(currentConfig);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('buildPreviewBtn').addEventListener('click', () => {
+        try {
+          currentConfig = readConfigFromForm();
+          renderConfigPreview();
+          renderPreview(currentConfig);
+          showBuilderStatus('Náhled byl aktualizován.');
+        } catch (err) {
+          showBuilderError(err.message);
+        }
+      });
+
+      document.getElementById('downloadConfigBtn').addEventListener('click', () => {
+        try {
+          currentConfig = readConfigFromForm();
+          renderConfigPreview();
+          const blob = new Blob([JSON.stringify(currentConfig, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'config.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showBuilderStatus('Soubor config.json byl stažen.');
+        } catch (err) {
+          showBuilderError(err.message);
+        }
+      });
+
+      document.getElementById('uploadConfigFile').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const merged = deepMerge(DEFAULT_CONFIG, parsed);
+          validateConfig(merged);
+          currentConfig = merged;
+          populateBuilder(currentConfig);
+          renderConfigPreview();
+          renderPreview(currentConfig);
+          showBuilderStatus('Konfigurace byla načtena ze souboru.');
+        } catch (err) {
+          showBuilderError('Soubor se nepodařilo načíst: ' + err.message);
+        } finally {
+          e.target.value = '';
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+      document.getElementById('builderTab').classList.toggle('hidden', tab !== 'builder');
+      document.getElementById('previewTab').classList.toggle('hidden', tab !== 'preview');
+    }
+
+    function populateBuilder(config) {
+      els.pageTitleInput.value = config.pageTitle || '';
+      els.passwordInputAdmin.value = config.password || '';
+      els.scriptUrlInput.value = (config.save && config.save.scriptUrl) || '';
+      els.instructionInput.value = config.instructionText || '';
+      els.promptInput.value = config.promptText || '';
+      els.bucket1Input.value = (config.bucketTitles && config.bucketTitles[0]) || '';
+      els.bucket2Input.value = (config.bucketTitles && config.bucketTitles[1]) || '';
+      els.bucket3Input.value = (config.bucketTitles && config.bucketTitles[2]) || '';
+      els.labelsInput.value = config.distribution.labels.join(',');
+      els.slotsInput.value = config.distribution.labels.map(v => config.distribution.slotsPerColumn[String(v)] || 0).join(',');
+      const labels = config.distribution.labels;
+      els.leftDescInput.value = (config.distribution.descriptions || {})[String(labels[0])] || '';
+      els.centerDescInput.value = (config.distribution.descriptions || {})[String(labels[Math.floor(labels.length / 2)])] || '';
+      els.rightDescInput.value = (config.distribution.descriptions || {})[String(labels[labels.length - 1])] || '';
+      els.statementsInput.value = (config.statements || []).join('\n');
+    }
+
+    function readConfigFromForm() {
+      hideBuilderMessages();
+      const labels = els.labelsInput.value.split(',').map(s => s.trim()).filter(Boolean).map(Number);
+      const slots = els.slotsInput.value.split(',').map(s => s.trim()).filter(Boolean).map(Number);
+      const statements = els.statementsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+
+      if (!labels.length) throw new Error('Zadej alespoň jednu hodnotu škály.');
+      if (labels.length !== slots.length) throw new Error('Počet hodnot škály se musí rovnat počtu počtů slotů.');
+      if (!statements.length) throw new Error('Zadej alespoň jeden výrok.');
+
+      const slotsPerColumn = {};
+      labels.forEach((label, idx) => { slotsPerColumn[String(label)] = slots[idx]; });
+      const totalSlots = slots.reduce((a, b) => a + b, 0);
+      if (totalSlots !== statements.length) {
+        throw new Error(`Součet slotů (${totalSlots}) se musí rovnat počtu výroků (${statements.length}).`);
+      }
+
+      const descriptions = {};
+      descriptions[String(labels[0])] = els.leftDescInput.value.trim();
+      descriptions[String(labels[Math.floor(labels.length / 2)])] = els.centerDescInput.value.trim();
+      descriptions[String(labels[labels.length - 1])] = els.rightDescInput.value.trim();
+
+      const config = {
+        pageTitle: els.pageTitleInput.value.trim() || 'Q-sort',
+        password: els.passwordInputAdmin.value.trim() || 'chko',
+        instructionText: els.instructionInput.value.trim(),
+        promptText: els.promptInput.value.trim(),
+        bucketTitles: [
+          els.bucket1Input.value.trim() || 'Spíše nesouhlasím',
+          els.bucket2Input.value.trim() || 'Spíše neutrální',
+          els.bucket3Input.value.trim() || 'Spíše souhlasím'
+        ],
+        distribution: {
+          labels,
+          slotsPerColumn,
+          descriptions
+        },
+        save: {
+          mode: 'google_sheets',
+          scriptUrl: els.scriptUrlInput.value.trim()
+        },
+        statements
+      };
+
+      validateConfig(config);
+      return config;
+    }
+
+    function validateConfig(config) {
+      if (!config.pageTitle) throw new Error('Konfigurace musí obsahovat pageTitle.');
+      if (!config.statements || !Array.isArray(config.statements) || config.statements.length === 0) {
+        throw new Error('Konfigurace musí obsahovat pole statements.');
+      }
+      if (!config.distribution || !Array.isArray(config.distribution.labels) || !config.distribution.slotsPerColumn) {
+        throw new Error('Konfigurace musí obsahovat distribution.labels a distribution.slotsPerColumn.');
+      }
+      const totalSlots = config.distribution.labels.reduce((sum, label) => sum + Number(config.distribution.slotsPerColumn[String(label)] || 0), 0);
+      if (totalSlots !== config.statements.length) {
+        throw new Error(`Počet slotů v mřížce (${totalSlots}) se musí rovnat počtu statements (${config.statements.length}).`);
+      }
+      if (!config.save || config.save.mode !== 'google_sheets' || !config.save.scriptUrl) {
+        throw new Error('Zadej platnou URL Google Apps Scriptu.');
+      }
+    }
+
+    function renderConfigPreview() {
+      els.jsonPreview.value = JSON.stringify(currentConfig, null, 2);
+    }
+
+    function renderPreview(config) {
+      els.previewPageTitle.textContent = config.pageTitle;
+      els.previewInstruction.textContent = config.instructionText || '';
+      els.previewPrompt.textContent = config.promptText || '';
+      els.previewBucket1.textContent = (config.bucketTitles && config.bucketTitles[0]) || 'Spíše nesouhlasím';
+      els.previewBucket2.textContent = (config.bucketTitles && config.bucketTitles[1]) || 'Spíše neutrální';
+      els.previewBucket3.textContent = (config.bucketTitles && config.bucketTitles[2]) || 'Spíše souhlasím';
+
+      els.previewPool.innerHTML = '';
+      config.statements.forEach((statement, idx) => {
+        const card = document.createElement('div');
+        card.className = 'qcard';
+        card.textContent = `Q${idx + 1}: ${statement}`;
+        els.previewPool.appendChild(card);
+      });
+
+      els.previewGrid.innerHTML = '';
+      const labels = config.distribution.labels;
+      const desc = config.distribution.descriptions || {};
+      labels.forEach(val => {
+        const col = document.createElement('div');
+        col.className = 'qcolumn';
+
+        const head = document.createElement('div');
+        head.className = 'col-head';
+
+        const descEl = document.createElement('div');
+        descEl.className = 'col-desc';
+        descEl.textContent = desc[String(val)] || '';
+
+        const labelEl = document.createElement('div');
+        labelEl.className = 'col-label';
+        labelEl.textContent = val > 0 ? `+${val}` : String(val);
+
+        head.appendChild(descEl);
+        head.appendChild(labelEl);
+        col.appendChild(head);
+
+        for (let i = 0; i < Number(config.distribution.slotsPerColumn[String(val)] || 0); i++) {
+          const slot = document.createElement('div');
+          slot.className = 'qslot';
+          if (val === 0) {
+            slot.style.backgroundColor = '#ffffff';
+          } else if (val < 0) {
+            const alpha = 0.24 + 0.12 * Math.abs(val);
+            slot.style.backgroundColor = `rgba(247, 177, 171, ${alpha})`;
+          } else {
+            const alpha = 0.24 + 0.12 * Math.abs(val);
+            slot.style.backgroundColor = `rgba(136, 212, 152, ${alpha})`;
+          }
+          col.appendChild(slot);
+        }
+
+        els.previewGrid.appendChild(col);
+      });
+    }
+
+    function deepMerge(base, extra) {
+      const output = Array.isArray(base) ? [...base] : { ...base };
+      Object.keys(extra || {}).forEach((key) => {
+        const baseVal = output[key];
+        const extraVal = extra[key];
+        if (Array.isArray(extraVal)) output[key] = extraVal;
+        else if (extraVal && typeof extraVal === 'object') output[key] = deepMerge(baseVal && typeof baseVal === 'object' ? baseVal : {}, extraVal);
+        else output[key] = extraVal;
+      });
+      return output;
+    }
+
+    function showBuilderStatus(message) {
+      els.builderError.style.display = 'none';
+      els.builderStatus.textContent = message;
+      els.builderStatus.style.display = 'block';
+    }
+
+    function showBuilderError(message) {
+      els.builderStatus.style.display = 'none';
+      els.builderError.textContent = message;
+      els.builderError.style.display = 'block';
+    }
+
+    function hideBuilderMessages() {
+      els.builderStatus.style.display = 'none';
+      els.builderError.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

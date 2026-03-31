@@ -1,0 +1,58 @@
+{
+  "pageTitle": "Q-sort: Vnímání fotovoltaických elektráren v krajině",
+  "password": "volty",
+  "instructionText": "V horním bloku jsou na začátku zobrazeny všechny výroky. Můžete je nejprve přibližně roztřídit do tří skupin (spíše nesouhlasím, spíše neutrální, spíše souhlasím). Poté prosím přetáhněte všechny výroky do finální mřížky níže a rozmístěte je podle míry souhlasu od nejméně po nejvíce souhlasné.",
+  "promptText": "Za klíčové bariéry pro využití scénářů pro rozhodování na našem pracovišti považuji zejména...",
+  "bucketTitles": [
+    "Spíše nesouhlasím",
+    "Spíše neutrální",
+    "Spíše souhlasím"
+  ],
+  "distribution": {
+    "labels": [
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3
+    ],
+    "slotsPerColumn": {
+      "0": 4,
+      "1": 3,
+      "2": 2,
+      "3": 1,
+      "-3": 1,
+      "-2": 2,
+      "-1": 3
+    },
+    "descriptions": {
+      "0": "Neutrální",
+      "3": "Nejvíce odpovídá tomu, co si myslím",
+      "-3": "Nejméně odpovídá tomu, co si myslím"
+    }
+  },
+  "save": {
+    "mode": "google_sheets",
+    "scriptUrl": "https://script.google.com/macros/s/AKfycbxQ4UMNSMGjfUM8EJBA1SGlvakxk_RKEzxEopXB2BJ6a_KLUQ1g4Se7jd5VB0_nyyMW/exec"
+  },
+  "statements": [
+    "Výrok 1",
+    "Výrok 2",
+    "Lenochodi jdou 3",
+    "Zebry nejdou 4",
+    "Opice jdou 5",
+    "Lidi nejdou a nejdou 6",
+    "Motoristi jedou 7",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem",
+    "Random random lorem"
+  ]
+}

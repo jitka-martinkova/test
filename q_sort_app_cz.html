@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Q-sort Builder</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-2: #f9fbfd;
+      --line: #d8dee8;
+      --text: #243244;
+      --muted: #64748b;
+      --accent: #2d6cdf;
+      --accent-soft: #eaf1ff;
+      --success: #2f855a;
+      --danger: #b00020;
+      --shadow: 0 10px 28px rgba(29, 42, 62, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #eef5ff 0, transparent 28%),
+        radial-gradient(circle at top right, #f8f5ff 0, transparent 24%),
+        var(--bg);
+    }
+
+    a { color: var(--accent); }
+
+    #passwordOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 20, 34, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    #passwordCard {
+      width: min(520px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.24);
+      text-align: left;
+    }
+
+    #passwordCard h2 {
+      margin: 0 0 8px 0;
+      font-size: 20px;
+    }
+
+    #passwordCard p {
+      margin: 0 0 14px 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    #passwordRow {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #passwordInput,
+    #participantId,
+    #configInput {
+      flex: 1;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    #passwordBtn,
+    #submitBtn,
+    #reloadConfigBtn,
+    #configSaveBtn,
+    #configCancelBtn {
+      padding: 11px 16px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 8px 18px rgba(45,108,223,0.18);
+    }
+
+    #passwordBtn:hover,
+    #submitBtn:hover,
+    #reloadConfigBtn:hover,
+    #configSaveBtn:hover,
+    #configCancelBtn:hover {
+      filter: brightness(0.97);
+    }
+
+    #submitBtn:disabled,
+    #reloadConfigBtn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #configCancelBtn {
+      background: #8a94a6;
+      box-shadow: none;
+    }
+
+    #passwordError,
+    #configError,
+    #configStatus {
+      margin-top: 10px;
+      font-size: 13px;
+      display: none;
+    }
+
+    #passwordError,
+    #configError { color: var(--danger); }
+    #configStatus { color: var(--success); }
+
+    header.site-header {
+      width: 100%;
+      background: linear-gradient(180deg, #ffffff, #f9fbff);
+      border-bottom: 1px solid #e7edf4;
+      box-shadow: 0 4px 20px rgba(31, 42, 68, 0.04);
+    }
+
+    .header-inner,
+    #main,
+    .footer-inner {
+      width: min(96%, 1680px);
+      margin: 0 auto;
+    }
+
+    .header-inner {
+      padding: 20px 0 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 40px);
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .header-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .header-tools .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: min(100%, 300px);
+    }
+
+    .header-tools label,
+    .meta-row label {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    #main {
+      margin-top: 22px;
+      margin-bottom: 28px;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid #e6ebf2;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .section h2 {
+      margin: 0 0 10px 0;
+      font-size: 22px;
+    }
+
+    .section-intro {
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+      margin-bottom: 10px;
+      white-space: pre-line;
+    }
+
+    .focus-prompt {
+      margin: 16px 0 14px;
+      padding: 16px 18px;
+      background: linear-gradient(180deg, #f7fbff, #eef5ff);
+      border: 1px solid #d8e5ff;
+      border-radius: 14px;
+      color: #1d4f91;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta-card {
+      background: var(--panel-2);
+      border: 1px solid #e7edf5;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .workspace-label {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--muted);
+      margin: 10px 0 8px;
+    }
+
+    .pool,
+    #statements {
+      display: grid;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .pool {
+      grid-template-columns: 1fr;
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+
+    #statements {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+      margin-bottom: 18px;
+    }
+
+    .bucket {
+      min-height: 120px;
+      border-radius: 12px;
+      border: 1px dashed #c6d1df;
+      padding: 10px;
+      background: #fafcff;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .bucket-title {
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 8px;
+      text-align: left;
+      color: var(--muted);
+    }
+
+    .statement {
+      background: #fff;
+      border: 1px solid #ced8e5;
+      padding: 8px;
+      margin: 4px 0;
+      border-radius: 10px;
+      cursor: grab;
+      font-size: 12px;
+      text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+      line-height: 1.32;
+      user-select: none;
+      box-shadow: 0 3px 10px rgba(20, 40, 70, 0.04);
+    }
+
+    .statement:active { cursor: grabbing; }
+
+    #gridWrapper {
+      overflow-x: auto;
+      margin-top: 6px;
+      padding-bottom: 10px;
+      width: 100%;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      border: 1px solid #e8edf5;
+      padding: 14px;
+    }
+
+    .grid {
+      display: flex;
+      width: 100%;
+      min-width: 1200px;
+    }
+
+    .column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .col-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 72px;
+      margin-bottom: 0;
+      padding: 0 4px 8px;
+      box-sizing: border-box;
+    }
+
+    .column-label {
+      font-weight: bold;
+      margin-top: 2px;
+      font-size: 16px;
+    }
+
+    .col-desc {
+      font-size: 11px;
+      text-align: center;
+      max-width: 150px;
+      line-height: 1.2;
+      min-height: 28px;
+      color: var(--muted);
+    }
+
+    .slot {
+      width: 100%;
+      min-height: 106px;
+      border: 1px solid #a8b5c7;
+      margin: 0;
+      border-radius: 0;
+      font-size: 11px;
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      text-align: left;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+
+    .slot .statement {
+      margin: 0;
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    #submitBtn {
+      margin-top: 6px;
+      padding: 12px 22px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow: 0 10px 22px rgba(45,108,223,0.2);
+    }
+    #submitBtn:hover { filter: brightness(0.98); }
+    #submitBtn:disabled { opacity: 0.6; cursor: default; box-shadow: none; }
+
+    footer.site-footer {
+      width: 100%;
+      background: linear-gradient(180deg, #fbfcfe, #f2f5f9);
+      border-top: 1px solid #e4eaf2;
+      margin-top: 34px;
+    }
+
+    .footer-inner {
+      padding: 18px 0 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .footer-inner strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 1100px) {
+      #statements {
+        grid-template-columns: 1fr;
+      }
+      .grid {
+        min-width: 980px;
+      }
+      .slot {
+        min-height: 98px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="passwordOverlay">
+    <div id="passwordCard">
+      <h2>Přístup chráněn heslem</h2>
+      <p>Zadejte prosím heslo pro pokračování.</p>
+      <div id="passwordRow">
+        <input id="passwordInput" type="password" placeholder="Heslo" autocomplete="off" />
+        <button id="passwordBtn" type="button">Potvrdit</button>
+      </div>
+      <div id="passwordError">Nesprávné heslo. Zkuste to prosím znovu.</div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <small>Konfigurovatelný nástroj pro Q-sort</small>
+        <h1 id="pageTitle">Q-sort</h1>
+      </div>
+      <div class="header-tools">
+        <div class="field">
+          <label for="configInput">URL konfiguračního JSON</label>
+          <input id="configInput" type="text" placeholder="https://.../config.json" />
+        </div>
+        <button id="reloadConfigBtn" type="button">Načíst konfiguraci</button>
+      </div>
+      <div id="configError"></div>
+      <div id="configStatus"></div>
+    </div>
+  </header>
+
+  <div id="main">
+    <div class="meta-row">
+      <div class="meta-card">
+        <label for="participantId">ID účastníka (např. P01)</label>
+        <input type="text" id="participantId" placeholder="P01" />
+      </div>
+      <div class="meta-card">
+        <label>Aktivní režim ukládání</label>
+        <div id="saveModeText" style="margin-top:8px;font-size:14px;color:var(--text);">Google Sheets</div>
+      </div>
+    </div>
+
+    <div class="section" id="section-qsort">
+      <h2>1) Q-třídění</h2>
+      <div class="section-intro" id="instructionText"></div>
+      <div class="focus-prompt" id="promptText"></div>
+
+      <div class="workspace-label">Výroky k zařazení</div>
+      <div class="pool" id="initialPool"></div>
+
+      <div class="workspace-label">Předběžné třídění výroků</div>
+      <div id="statements">
+        <div class="bucket" id="bucket1">
+          <div class="bucket-title" id="bucketTitle1">Spíše nesouhlasím</div>
+        </div>
+        <div class="bucket" id="bucket2">
+          <div class="bucket-title" id="bucketTitle2">Spíše neutrální</div>
+        </div>
+        <div class="bucket" id="bucket3">
+          <div class="bucket-title" id="bucketTitle3">Spíše souhlasím</div>
+        </div>
+      </div>
+
+      <div class="workspace-label">Finální Q-třídění</div>
+      <div id="gridWrapper">
+        <div class="grid" id="qgrid"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-bottom: 24px;">
+      <button id="submitBtn" onclick="submitData()">Odeslat můj Q-sort</button>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <strong>Copyright / placeholder text</strong><br />
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Tento text můžete nahradit vlastními copyright informacemi, kontaktem nebo odkazem na výzkumný projekt.
+    </div>
+  </footer>
+
+  <script>
+    // Výchozí konfigurace: pokud není předána žádná externí URL konfigurace,
+    // aplikace použije tento interní fallback.
+    const DEFAULT_CONFIG = {
+      pageTitle: "Q-sort – Bariéry práce se scénáři",
+      password: "chko",
+      instructionText: "V horním bloku jsou na začátku zobrazeny všechny výroky. Můžete je nejprve přibližně roztřídit do tří skupin (spíše nesouhlasím, spíše neutrální, spíše souhlasím). Poté prosím přetáhněte všechny výroky do finální mřížky níže a rozmístěte je podle míry souhlasu od nejméně po nejvíce souhlasné.",
+      promptText: "Za klíčové bariéry pro využití scénářů pro rozhodování na našem pracovišti považuji zejména...",
+      bucketTitles: ["Spíše nesouhlasím", "Spíše neutrální", "Spíše souhlasím"],
+      distribution: {
+        labels: [-3, -2, -1, 0, 1, 2, 3],
+        slotsPerColumn: { "-3": 2, "-2": 4, "-1": 6, "0": 7, "1": 6, "2": 4, "3": 2 },
+        descriptions: {
+          "-3": "Nejméně odpovídá tomu, co si myslím",
+          "0": "Neutrální",
+          "3": "Nejvíce odpovídá tomu, co si myslím"
+        }
+      },
+      save: {
+        mode: "google_sheets",
+        scriptUrl: "https://script.google.com/macros/s/AKfycbxQ4UMNSMGjfUM8EJBA1SGlvakxk_RKEzxEopXB2BJ6a_KLUQ1g4Se7jd5VB0_nyyMW/exec"
+      },
+      statements: [
+        "K efektivní práci se scénáři by byla potřeba meziresortní spolupráce, která mi ale v praxi přijde složitá.",
+        "K využití scénářů bychom potřebovali kompenzovat nedostatečné interní kapacity spoluprací s externími odborníky.",
+        "K využívání scénářů by byla vhodná externí podpora širší (i neformální) sítě scénářových specialistů spolupracujících napříč různými institucemi i resorty.",
+        "Komunikace kolem scénářů bývá matoucí (buď příliš povrchní nebo naopak technická) a to snižuje mou důvěru vůči tomuto nástroji.",
+        "Kvalitativní scénáře bez \"čísel\" (tj. bez kvantifikace údajů) jsou pro naši praxi být málo přesvědčivé.",
+        "Mou důvěru a motivaci k využití scénářů by snížilo, kdybych nebyl/a jakožto uživatel/ka zapojen/a už do procesu tvorby scénářů.",
+        "Na našem pracovišti potřebujeme trochu jiný typ informací a výstupů, než které nabízí využití scénářů.",
+        "Naše práce musí reflektovat různorodé cíle, potřeby a zájmy, proto by bylo těžké shodnout se např. na zadání nebo účelu scénářů.",
+        "Nemáme dostatek podrobných informací o tom, jak přesně scénáře fungují nebo v čem by mohly být konkrétně nám užitečné.",
+        "Nemáme kapacitu (zejména časovou a organizační), kterou bychom mohli pro práci se scénáři využít.",
+        "Netradiční metody a nástroje nebo i příliš transformativní cíle některých scénářů mohou být v naší praxi těžko uplatnitelné.",
+        "Plánování a rozhodování v naší praxi má svá procesní specifika, kvůli kterým mi přijde zapojení scénářů do naší praxe těžko představitelné.",
+        "Pro efektivní využití scénářů (např. jejich tvorbu nebo simulační modelování) nemáme dostatek finančních zdrojů.",
+        "Pro podobné plánovací přístupy chybí politická podpora. Scénáře mohou generovat návrhy na opatření, jejichž implementace bude politicky neprosaditelná.",
+        "Pro rozhodování bychom potřebovali znát u scénářů i pravděpodobnosti různých variant vývoje, bez kterých je pro nás tento nástroj špatně použitelný.",
+        "Problém vidím v nedostatku osobní motivace, která by byla k zapojení scénářů do naší praxe třeba.",
+        "Scénáře mohou zviditelnit případné konflikty, které tato instituce nemusí být připravena řešit.",
+        "Scénáře nebo jejich modelování nedokáží uchopit některé faktory klíčové pro uplatnění plánů a strategií (například hodnoty, chování, lidský faktor).",
+        "Scénáře nebo jejich modelování nejsou dostatečně flexibilní a přizpůsobivé, aby reagovaly na změny priorit, problémů, otázek nebo i dat v naší práci.",
+        "Scénáře někdy evokují (a zdá se, že i prosazují) některé politické postoje nebo hodnoty, se kterými ne vždy souzním. Snižuje to mou důvěru.",
+        "Scénáře nevnímám jako dostatečně objektivní, transparentní a kredibilní nástroj.",
+        "Scénáře pracují spíše s delšími časovými horizonty, my ale potřebujeme dělat spíše krátkodobější rozhodnutí.",
+        "Scénáře vnímám spíš jako jednorázový produkt neuplatnitelný pro dlouhodobé využití.",
+        "Tvorba scénářů a jejich modelování by měly probíhat uvnitř instituce, jinak nebudou výstupy dostatečně důvěryhodné.",
+        "V naší praxi není dostatečný prostor pro experimenty s formáty, které by vyžadovaly dlouhodobý proces zavádění a (postupného) přizpůsobení našim potřebám a cílům.",
+        "V rámci instituce nám chybí dostatečné kompetence pro práci se scénáři.",
+        "Vnímám práci se scénáři jako spíše akademickou a nedostatečně transparentní. I modelování scénářů může být trochu „černá skříňka“ bez transparence potřebné ve veřejné správě.",
+        "Využití scénářů je těžko slučitelné s reálnými plánovacími a politickými cykly, ve kterých fungujeme.",
+        "Využití scénářů v naší praxi by pomohlo, kdyby bylo přímo ukotvené v konkrétních plánovacích a rozhodovacích procesech.",
+        "Využití více scénářů různých budoucností je pro naši praxi spíše matoucí, potřebujeme pracovat s jednou vizí cílového stavu.",
+        "Za překážku využití scénářů v naší praxi považuji nedostatek vhodných dat."
+      ]
+    };
+
+    let APP_CONFIG = null;
+    let submitting = false;
+    let autoScrollBound = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bootstrap();
+    });
+
+    async function bootstrap() {
+      const params = new URLSearchParams(window.location.search);
+      const configUrl = params.get('config') || '';
+      const input = document.getElementById('configInput');
+      if (input) input.value = configUrl;
+
+      const reloadBtn = document.getElementById('reloadConfigBtn');
+      if (reloadBtn) {
+        reloadBtn.addEventListener('click', async () => {
+          const url = (document.getElementById('configInput').value || '').trim();
+          await loadAndApplyConfig(url || null, true);
+        });
+      }
+
+      await loadAndApplyConfig(configUrl || null, false);
+    }
+
+    async function loadAndApplyConfig(configUrl, userTriggered) {
+      hideConfigMessages();
+      const reloadBtn = document.getElementById('reloadConfigBtn');
+      if (reloadBtn) reloadBtn.disabled = true;
+
+      try {
+        let config = structuredClone(DEFAULT_CONFIG);
+
+        if (configUrl) {
+          const response = await fetch(configUrl, { cache: 'no-store' });
+          if (!response.ok) throw new Error('Konfigurační soubor se nepodařilo načíst.');
+          const remote = await response.json();
+          config = deepMerge(config, remote);
+          showConfigStatus('Konfigurace byla úspěšně načtena.');
+        } else if (userTriggered) {
+          showConfigStatus('Načtena výchozí interní konfigurace.');
+        }
+
+        validateConfig(config);
+        APP_CONFIG = config;
+        applyConfigToUI(config);
+        setupPasswordGate(config.password || DEFAULT_CONFIG.password);
+      } catch (err) {
+        console.error(err);
+        APP_CONFIG = structuredClone(DEFAULT_CONFIG);
+        applyConfigToUI(APP_CONFIG);
+        setupPasswordGate(APP_CONFIG.password || DEFAULT_CONFIG.password);
+        showConfigError(err.message || 'Nepodařilo se načíst konfiguraci.');
+      } finally {
+        if (reloadBtn) reloadBtn.disabled = false;
+      }
+    }
+
+    function deepMerge(base, extra) {
+      const output = Array.isArray(base) ? [...base] : { ...base };
+      Object.keys(extra || {}).forEach((key) => {
+        const baseVal = output[key];
+        const extraVal = extra[key];
+
+        if (Array.isArray(extraVal)) {
+          output[key] = extraVal;
+        } else if (extraVal && typeof extraVal === 'object') {
+          output[key] = deepMerge(baseVal && typeof baseVal === 'object' ? baseVal : {}, extraVal);
+        } else {
+          output[key] = extraVal;
+        }
+      });
+      return output;
+    }
+
+    function validateConfig(config) {
+      if (!config.pageTitle) throw new Error('Konfigurace musí obsahovat pageTitle.');
+      if (!config.statements || !Array.isArray(config.statements) || config.statements.length === 0) {
+        throw new Error('Konfigurace musí obsahovat neprázdné pole statements.');
+      }
+      if (!config.distribution || !Array.isArray(config.distribution.labels) || !config.distribution.slotsPerColumn) {
+        throw new Error('Konfigurace musí obsahovat distribution.labels a distribution.slotsPerColumn.');
+      }
+      const totalSlots = config.distribution.labels.reduce((sum, label) => {
+        return sum + Number(config.distribution.slotsPerColumn[String(label)] || 0);
+      }, 0);
+      if (totalSlots !== config.statements.length) {
+        throw new Error(`Počet slotů v distribuci (${totalSlots}) se musí rovnat počtu statements (${config.statements.length}).`);
+      }
+      if (!config.save || config.save.mode !== 'google_sheets' || !config.save.scriptUrl) {
+        throw new Error('Konfigurace musí obsahovat save.mode="google_sheets" a save.scriptUrl.');
+      }
+    }
+
+    function applyConfigToUI(config) {
+      document.title = config.pageTitle;
+      document.getElementById('pageTitle').textContent = config.pageTitle;
+      document.getElementById('instructionText').textContent = config.instructionText || '';
+      document.getElementById('promptText').textContent = config.promptText || '';
+      document.getElementById('bucketTitle1').textContent = (config.bucketTitles && config.bucketTitles[0]) || 'Spíše nesouhlasím';
+      document.getElementById('bucketTitle2').textContent = (config.bucketTitles && config.bucketTitles[1]) || 'Spíše neutrální';
+      document.getElementById('bucketTitle3').textContent = (config.bucketTitles && config.bucketTitles[2]) || 'Spíše souhlasím';
+      document.getElementById('saveModeText').textContent = 'Google Sheets';
+    }
+
+    function setupPasswordGate(password) {
+      const overlay = document.getElementById('passwordOverlay');
+      const main = document.getElementById('main');
+      const input = document.getElementById('passwordInput');
+      const btn = document.getElementById('passwordBtn');
+      const err = document.getElementById('passwordError');
+
+      if (!overlay || !main || !input || !btn || !err) {
+        alert('Chybí některý element pro heslové okno (passwordOverlay/passwordInput/passwordBtn/passwordError/main).');
+        return;
+      }
+
+      overlay.style.display = 'flex';
+      main.style.display = 'none';
+      err.style.display = 'none';
+      input.value = '';
+
+      const newBtn = btn.cloneNode(true);
+      btn.parentNode.replaceChild(newBtn, btn);
+      const newInput = input.cloneNode(true);
+      input.parentNode.replaceChild(newInput, input);
+
+      function tryUnlock() {
+        const v = (newInput.value || '').trim();
+        if (v === password) {
+          overlay.style.display = 'none';
+          main.style.display = 'block';
+          err.style.display = 'none';
+          submitting = false;
+          document.getElementById('submitBtn').disabled = false;
+          document.getElementById('submitBtn').textContent = 'Odeslat můj Q-sort';
+          buildGrid(APP_CONFIG);
+          renderStatements(APP_CONFIG);
+          enablePoolDrop();
+          enableAutoScrollOnDrag();
+        } else {
+          err.style.display = 'block';
+          newInput.focus();
+          newInput.select();
+        }
+      }
+
+      newBtn.addEventListener('click', tryUnlock);
+      newInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') tryUnlock();
+      });
+
+      setTimeout(() => newInput.focus(), 50);
+    }
+
+    function buildGrid(config) {
+      const grid = document.getElementById('qgrid');
+      grid.innerHTML = '';
+      const labels = config.distribution.labels;
+      const descMap = config.distribution.descriptions || {};
+      const slotsPerColumn = config.distribution.slotsPerColumn;
+
+      labels.forEach(val => {
+        const col = document.createElement('div');
+        col.className = 'column';
+
+        const header = document.createElement('div');
+        header.className = 'col-header';
+
+        const desc = document.createElement('div');
+        desc.className = 'col-desc';
+        desc.textContent = descMap[String(val)] || '';
+
+        const label = document.createElement('div');
+        label.className = 'column-label';
+        label.textContent = val > 0 ? `+${val}` : String(val);
+
+        header.appendChild(desc);
+        header.appendChild(label);
+        col.appendChild(header);
+
+        for (let i = 0; i < Number(slotsPerColumn[String(val)] || 0); i++) {
+          const slot = document.createElement('div');
+          slot.className = 'slot';
+          slot.dataset.value = val;
+          slot.ondrop = drop;
+          slot.ondragover = allowDrop;
+
+          if (val === 0) {
+            slot.style.backgroundColor = '#ffffff';
+          } else if (val < 0) {
+            const alpha = 0.24 + 0.12 * Math.abs(val);
+            slot.style.backgroundColor = `rgba(247, 177, 171, ${alpha})`;
+          } else {
+            const alpha = 0.24 + 0.12 * Math.abs(val);
+            slot.style.backgroundColor = `rgba(136, 212, 152, ${alpha})`;
+          }
+
+          col.appendChild(slot);
+        }
+
+        grid.appendChild(col);
+      });
+    }
+
+    function renderStatements(config) {
+      const initialPool = document.getElementById('initialPool');
+      const buckets = [document.getElementById('bucket1'), document.getElementById('bucket2'), document.getElementById('bucket3')];
+
+      initialPool.innerHTML = '';
+      buckets.forEach((bucket, idx) => {
+        const title = bucket.querySelector('.bucket-title');
+        bucket.innerHTML = '';
+        bucket.appendChild(title);
+      });
+
+      config.statements.forEach((txt, i) => {
+        const div = document.createElement('div');
+        div.className = 'statement';
+        div.textContent = `Q${i + 1}: ${txt}`;
+        div.draggable = true;
+        div.id = 's' + i;
+        div.ondragstart = drag;
+        initialPool.appendChild(div);
+      });
+    }
+
+    function enablePoolDrop() {
+      const targets = [document.getElementById('initialPool'), ...document.querySelectorAll('.bucket')];
+      targets.forEach(target => {
+        target.addEventListener('dragover', allowDrop);
+        target.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          const id = ev.dataTransfer.getData('text');
+          if (!id) return;
+          const el = document.getElementById(id);
+          if (el && el.classList.contains('statement')) {
+            target.appendChild(el);
+          }
+        });
+      });
+    }
+
+    function allowDrop(ev){ ev.preventDefault(); }
+    function drag(ev){ ev.dataTransfer.setData('text', ev.target.id); }
+
+    function drop(ev){
+      ev.preventDefault();
+      const data = ev.dataTransfer.getData('text');
+      const card = document.getElementById(data);
+      if (ev.currentTarget.classList.contains('slot') && ev.currentTarget.children.length === 0 && card) {
+        ev.currentTarget.appendChild(card);
+      }
+    }
+
+    function enableAutoScrollOnDrag() {
+      if (autoScrollBound) return;
+      autoScrollBound = true;
+      document.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        const margin = 60;
+        const y = e.clientY;
+        const h = window.innerHeight;
+        const speed = 10;
+
+        if (y > h - margin) {
+          window.scrollBy(0, speed);
+        } else if (y < margin) {
+          window.scrollBy(0, -speed);
+        }
+      });
+    }
+
+    function submitData(){
+      if (!APP_CONFIG) {
+        alert('Konfigurace ještě není načtená.');
+        return;
+      }
+      if (submitting) {
+        alert('Váš Q-sort už byl odeslán.');
+        return;
+      }
+
+      const participantId = document.getElementById('participantId').value.trim();
+      if (!participantId) {
+        alert('Zadejte prosím ID účastníka (např. P01).');
+        return;
+      }
+
+      const results = [];
+      document.querySelectorAll('.slot').forEach((slot, index) => {
+        if (slot.children.length > 0) {
+          const card = slot.children[0];
+          results.push({
+            slotIndex: index,
+            score: Number(slot.dataset.value),
+            statementId: card.id,
+            statement: card.textContent
+          });
+        }
+      });
+
+      if (results.length < APP_CONFIG.statements.length) {
+        alert(`Prosím rozmístěte všech ${APP_CONFIG.statements.length} výroků do mřížky, než odešlete odpovědi.`);
+        return;
+      }
+
+      const payload = {
+        participantId,
+        results,
+        configTitle: APP_CONFIG.pageTitle
+      };
+
+      const btn = document.getElementById('submitBtn');
+      submitting = true;
+      btn.disabled = true;
+
+      fetch(APP_CONFIG.save.scriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      }).then(() => {
+        btn.textContent = 'Q-sort byl odeslán';
+        alert('Děkujeme za úspěšné Q-řazení!');
+      }).catch(err => {
+        console.error(err);
+        submitting = false;
+        btn.disabled = false;
+        alert('Při odesílání došlo k chybě: ' + err);
+      });
+    }
+
+    function showConfigError(message) {
+      const el = document.getElementById('configError');
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+
+    function showConfigStatus(message) {
+      const el = document.getElementById('configStatus');
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+
+    function hideConfigMessages() {
+      document.getElementById('configError').style.display = 'none';
+      document.getElementById('configStatus').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
+```</replacement
